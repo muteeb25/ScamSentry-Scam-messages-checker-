@@ -1,0 +1,19 @@
+[project]
+name = "scam-message-checker-api"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi[standard]>=0.115,<1",
+  "langgraph>=0.2,<2",
+  "langgraph-checkpoint-sqlite>=2,<4",
+  "langgraph-checkpoint-postgres>=2,<4",
+  "langchain-openai>=0.3,<2",
+  "sqlalchemy>=2,<3",
+  "aiosqlite>=0.20,<1",
+  "psycopg[binary]>=3.2,<4",
+  "pydantic-settings>=2.6,<3",
+  "python-dotenv>=1,<2",
+]
+
+[tool.uv]
+package = false
