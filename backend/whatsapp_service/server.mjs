@@ -44,6 +44,7 @@ function stateFor(sessionId) {
       qrRevision: 0,
       connectedAt: null,
       syncUnavailable: false,
+      syncQueue: Promise.resolve(),
       reconnectTimer: null,
     });
   }
@@ -79,16 +80,42 @@ async function sendEvent(sessionId, event) {
     body: JSON.stringify({ ...event, session_id: sessionId }),
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) throw new Error(`Backend rejected the event with HTTP ${response.status}.`);
+  if (!response.ok) {
+    const error = new Error(`Backend rejected the event with HTTP ${response.status}.`);
+    error.status = response.status;
+    throw error;
+  }
+}
+
+async function sendEventWithRetry(sessionId, event) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      await sendEvent(sessionId, event);
+      return;
+    } catch (error) {
+      lastError = error;
+      const status = error?.status;
+      const retryable = status === undefined || status === 429 || status >= 500;
+      if (!retryable || attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (2 ** attempt)));
+    }
+  }
+  throw lastError;
 }
 
 function reportEvent(sessionId, state, event) {
-  void sendEvent(sessionId, event).then(() => {
-    state.syncUnavailable = false;
-  }).catch((error) => {
-    state.syncUnavailable = true;
-    const detail = error instanceof Error ? error.message : "unknown error";
-    process.stderr.write(`[WhatsApp] Backend event sync failed: ${detail}\n`);
+  state.syncQueue = state.syncQueue.catch(() => {}).then(async () => {
+    try {
+      await sendEventWithRetry(sessionId, event);
+      state.syncUnavailable = false;
+    } catch (error) {
+      state.syncUnavailable = true;
+      const cause = error?.cause;
+      const detail = error instanceof Error ? error.message : "unknown error";
+      const causeDetail = cause?.code || cause?.message;
+      process.stderr.write(`[WhatsApp] Backend event sync failed: ${detail}${causeDetail ? ` (${causeDetail})` : ""}\n`);
+    }
   });
 }
 
