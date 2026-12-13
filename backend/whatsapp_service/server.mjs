@@ -13,13 +13,14 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const authRoot = path.resolve(process.env.WHATSAPP_AUTH_DIR || path.join(root, "auth"));
 const backendUrl = new URL(process.env.BACKEND_API_URL || "http://127.0.0.1:8000");
 const token = process.env.WHATSAPP_INTERNAL_TOKEN;
-const port = 8765;
+const port = Number(process.env.PORT || 8765);
+const host = process.env.HOST || "0.0.0.0";
 const sessions = new Map();
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 process.umask(0o077);
 
-if (backendUrl.protocol !== "http:" || !["127.0.0.1", "localhost", "[::1]"].includes(backendUrl.hostname)) {
-  throw new Error("BACKEND_API_URL must point to a local HTTP backend.");
+if (!["http:", "https:"].includes(backendUrl.protocol)) {
+  throw new Error("BACKEND_API_URL must be an HTTP or HTTPS backend URL.");
 }
 if (!token || token.length < 32) {
   throw new Error("Set WHATSAPP_INTERNAL_TOKEN to a random value of at least 32 characters.");
@@ -247,6 +248,6 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
-  process.stdout.write(`Local WhatsApp QR service listening on 127.0.0.1:${port}\n`);
+server.listen(port, host, () => {
+  process.stdout.write(`WhatsApp QR service listening on ${host}:${port}\n`);
 });

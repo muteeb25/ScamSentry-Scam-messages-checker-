@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     threat_intel_api_key: str | None = None
     cors_origins: str = "http://localhost:3000"
     whatsapp_internal_token: str | None = None
+    whatsapp_service_url: str = "http://127.0.0.1:8765"
 
     @model_validator(mode="after")
     def validate_threshold_order(self):

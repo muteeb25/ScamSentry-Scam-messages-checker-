@@ -15,7 +15,6 @@ from app.modules.integrations.whatsapp.schema import WhatsAppEvent
 from app.modules.integrations.whatsapp.store import MAX_CHATS, apply_event, list_chats, list_messages
 
 router = APIRouter(prefix="/api/v1")
-SERVICE_URL = "http://127.0.0.1:8765"
 CHAT_ID_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 MAX_SERVICE_RESPONSE_BYTES = 1_000_000
 
@@ -30,12 +29,13 @@ def whatsapp_session_id(value: str | None) -> str:
 
 
 def _request_service_sync(method: str, path: str, payload: dict | None = None) -> tuple[int, bytes]:
-    token = get_settings().whatsapp_internal_token
+    settings = get_settings()
+    token = settings.whatsapp_internal_token
     if not token:
         raise HTTPException(503, "The WhatsApp QR service is not configured.")
     body = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(
-        f"{SERVICE_URL}{path}",
+        f"{settings.whatsapp_service_url.rstrip('/')}{path}",
         data=body,
         headers={"X-WhatsApp-Internal-Token": token, "Content-Type": "application/json"},
         method=method,
@@ -53,7 +53,10 @@ def _request_service_sync(method: str, path: str, payload: dict | None = None) -
             raise HTTPException(409, "A QR code is not available yet.") from exc
         raise HTTPException(502, "The WhatsApp QR service could not complete the request.") from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise HTTPException(503, "The WhatsApp QR service is unavailable. Start the local WhatsApp service and try again.") from exc
+        raise HTTPException(
+            503,
+            "The WhatsApp QR service is unavailable. Check that its Railway service is running and WHATSAPP_SERVICE_URL is correct.",
+        ) from exc
 
 
 async def request_service(method: str, path: str, payload: dict | None = None) -> tuple[int, bytes]:
