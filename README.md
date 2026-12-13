@@ -4,10 +4,9 @@ ScamSentry helps people assess suspicious SMS and WhatsApp messages in English a
 
 ## Live Links
 
-- **Frontend:** [http://localhost:3000](http://localhost:3000) (local development)
-- **Backend API:** [http://localhost:8000](http://localhost:8000) (API docs at [`/docs`](http://localhost:8000/docs))
+- **Frontend:** [http://localhost:3000](https://scamsentryproject.vercel.app/) 
+- **Backend API:** [http://localhost:8000](https://keen-quietude-production-28383b29.up.railway.app/) 
 
-No public production deployment URL is configured yet.
 
 ## What it is for
 
