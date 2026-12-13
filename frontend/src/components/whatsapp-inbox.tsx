@@ -153,7 +153,7 @@ export function WhatsAppInbox({ onAnalyzeMessage, onNotice }: Props) {
       </div>
     </div>
 
-    {status?.sync_unavailable && <p className="wa-inline-note"><Info size={14}/> The connection is active, but the local backend could not save the latest chat update. Refresh after both services are available.</p>}
+    {status?.sync_unavailable && <p className="wa-inline-note"><Info size={14}/> WhatsApp is connected, but chat updates could not sync to the backend. Check the WhatsApp service URL and shared internal token in Railway.</p>}
     {connectionError && <p className="inline-error" role="alert"><AlertTriangle size={14}/>{connectionError}</p>}
 
     <div className="wa-content-grid">

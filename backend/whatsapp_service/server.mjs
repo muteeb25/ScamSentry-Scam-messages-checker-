@@ -79,14 +79,16 @@ async function sendEvent(sessionId, event) {
     body: JSON.stringify({ ...event, session_id: sessionId }),
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) throw new Error("Backend rejected the event.");
+  if (!response.ok) throw new Error(`Backend rejected the event with HTTP ${response.status}.`);
 }
 
 function reportEvent(sessionId, state, event) {
   void sendEvent(sessionId, event).then(() => {
     state.syncUnavailable = false;
-  }).catch(() => {
+  }).catch((error) => {
     state.syncUnavailable = true;
+    const detail = error instanceof Error ? error.message : "unknown error";
+    process.stderr.write(`[WhatsApp] Backend event sync failed: ${detail}\n`);
   });
 }
 
