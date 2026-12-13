@@ -6,8 +6,8 @@ ScamSentry helps people assess suspicious SMS and WhatsApp messages in English a
 
 ## Live Links
 
-- **Frontend:** [http://scamsentry.com](https://scamsentryproject.vercel.app/) 
-- **Backend API:** [http://backend-url.com](https://keen-quietude-production-28383b29.up.railway.app/)
+- **Frontend:** [http://scamsentry.com](scamsentry.up.railway.app) 
+- **Backend API:** [http://backend-url.com](scamsentrybackend.up.railway.app)
 
 ## Features
 
