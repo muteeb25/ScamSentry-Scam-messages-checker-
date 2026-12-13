@@ -197,7 +197,7 @@ def _builder():
 
 
 graph = None
-checkpointer_connection = None
+checkpointer_resource = None
 
 
 def get_graph():
@@ -207,29 +207,47 @@ def get_graph():
 
 
 async def init_graph() -> None:
-    global graph, checkpointer_connection
+    global graph, checkpointer_resource
     builder = _builder()
     if get_settings().database_url.startswith("postgresql"):
         from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-        from psycopg import AsyncConnection
+        from psycopg_pool import AsyncConnectionPool
 
         dsn = get_settings().database_url.replace("postgresql+psycopg://", "postgresql://", 1)
-        connection = await AsyncConnection.connect(dsn, autocommit=True, prepare_threshold=0)
-        saver = AsyncPostgresSaver(connection)
+        # Neon (and other managed Postgres providers) can restart or suspend a
+        # compute and terminate idle sessions. Check pooled connections on
+        # checkout so a dead session is discarded and reconnected before the
+        # graph tries to read or write a checkpoint.
+        pool = AsyncConnectionPool(
+            conninfo=dsn,
+            min_size=1,
+            max_size=4,
+            max_idle=240,
+            max_lifetime=1800,
+            reconnect_timeout=60,
+            kwargs={"autocommit": True, "prepare_threshold": 0},
+            check=AsyncConnectionPool.check_connection,
+            open=False,
+        )
+        await pool.open()
+        await pool.wait(timeout=30)
+        saver = AsyncPostgresSaver(pool)
+        resource = pool
     else:
         import aiosqlite
         from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
         connection = await aiosqlite.connect("./scam_graph_checkpoints.sqlite")
         saver = AsyncSqliteSaver(connection)
+        resource = connection
     await saver.setup()
     graph = builder.compile(checkpointer=saver)
-    checkpointer_connection = connection
+    checkpointer_resource = resource
 
 
 async def close_graph() -> None:
-    global graph, checkpointer_connection
+    global graph, checkpointer_resource
     graph = None
-    if checkpointer_connection is not None:
-        await checkpointer_connection.close()
-        checkpointer_connection = None
+    if checkpointer_resource is not None:
+        await checkpointer_resource.close()
+        checkpointer_resource = None
