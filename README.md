@@ -2,7 +2,7 @@
 
 ScamSentry helps people assess suspicious SMS and WhatsApp messages in English and Roman Urdu. Paste a message or select one from an imported chat export or optional read-only WhatsApp inbox to see a cautious risk assessment, message signals, and practical next steps.
 
-- ![ScamSentry screenshot](docs/screenshot.png)
+![ScamSentry screenshot](docs/screenshot.png)
 
 ## Live Links
 
